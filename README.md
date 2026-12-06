@@ -5,6 +5,7 @@
 [![Runtime: Cloudflare Workers & Node 22](https://img.shields.io/badge/Runtime-Cloudflare_Workers_%7C_Node_22-f38020.svg)](https://workers.cloudflare.com/)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero_Runtime_Deps-25d366.svg)](#quickstart)
 [![Architecture Hub](https://img.shields.io/badge/Live_Hub-ridlo.id%2Fwaflare-10b981.svg)](https://ridlo.id/waflare)
+[![ridloabelian/waflare MCP server](https://glama.ai/mcp/servers/ridloabelian/waflare/badges/score.svg)](https://glama.ai/mcp/servers/ridloabelian/waflare)
 
 > **27 open-source Cloudflare & WhatsApp repositories curated, de-duplicated, and synthesized into one clean-room, MIT-licensed, zero-dependency Cloudflare Worker + Durable Object + D1 + MCP + Web Command Center.**
 >
