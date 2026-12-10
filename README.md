@@ -9,7 +9,7 @@
 
 > **27 open-source Cloudflare & WhatsApp repositories curated, de-duplicated, and synthesized into one clean-room, MIT-licensed, zero-dependency Cloudflare Worker + Durable Object + D1 + MCP + Web Command Center.**
 >
-> **Interactive Architecture Hub & 28-Tool MCP Studio:** [https://ridlo.id/waflare](https://ridlo.id/waflare) · **AI / LLM Raw Spec:** [https://ridlo.id/waflare.md](https://ridlo.id/waflare.md)
+> **Interactive Architecture Hub & 32-Tool MCP Studio:** [https://ridlo.id/waflare](https://ridlo.id/waflare) · **AI / LLM Raw Spec:** [https://ridlo.id/waflare.md](https://ridlo.id/waflare.md)
 
 Instead of gluing together separate bots for WhatsApp webhooks, MCP servers, CRM inboxes, Whisper voice transcription, AI failover, Cloudflare ChatOps, and E2EE Key Transparency auditing, **`waflare`** runs every capability inside **one unified edge worker** that deploys to Cloudflare Workers **and** runs natively on local Node.js 22+ (`--experimental-strip-types`) with zero build steps.
 
@@ -24,10 +24,11 @@ flowchart LR
     GW --> VOICE["Pillar 5: Workers AI Whisper STT & ElevenLabs Opus TTS"]
     CRM --> ORCH["Pillar 4: Multi-Agent Orchestrator, 3-Layer Memory, /sql vs /rag & Skills"]
     ORCH --> OPS["Pillar 6: Approval-Gated CF Ops, Smart-Glasses HUD & AI Traffic Radar"]
-    MCP["Claude / Cursor / ChatGPT (POST /mcp)"] <-->|"28 Tools + Read-Only Lock"| ORCH
+    ORCH --> B2B["B2B 3-Box Guardrail, W50 Outreach Pack & 5x Feedback Tracker"]
+    MCP["Claude / Cursor / ChatGPT (POST /mcp)"] <-->|"32 Tools + Read-Only Lock"| ORCH
     MCP <-->|"AES-256-GCM Vault"| DO["Durable Object (ConversationSessionDO) & D1"]
     SEC["Pillar 7: Cloudflare Plexi Key Transparency Auditor"] --> ORCH
-    UI["Pillar 8: Dark-Mode Command Center (/admin & /glasses)"] <--> ORCH
+    UI["Pillar 8: 7-Tab Dark-Mode Command Center (/admin & /glasses)"] <--> ORCH
 ```
 
 ---
@@ -37,13 +38,13 @@ flowchart LR
 | Pillar | Modules | Synthesized Capabilities |
 |---|---|---|
 | **1. Gateway, Multiplexer & SDK** | [`src/channels/metaWebhook.ts`](./src/channels/metaWebhook.ts), [`src/gateway/multiplexer.ts`](./src/gateway/multiplexer.ts), [`src/gateway/throttler.ts`](./src/gateway/throttler.ts), [`src/channels/sentlySdk.ts`](./src/channels/sentlySdk.ts), [`src/channels/companionBridge.ts`](./src/channels/companionBridge.ts) | Meta `GET /webhook` verify & HMAC-SHA256 verification, HMAC-signed webhook multiplexer with `message_id` dedup, HSM templates & Flows router, anti-ban token-bucket throttler, `SentlyDispatcher` (WhatsApp/Telegram/Email/SMS/ntfy/Discord/Webhook) with fallback chain, and Android/Baileys Cloudflare Tunnel companion queue |
-| **2. Dual-Mode MCP & Vault** | [`src/mcp/server.ts`](./src/mcp/server.ts), [`src/mcp/tools.ts`](./src/mcp/tools.ts), [`src/security/vault.ts`](./src/security/vault.ts), [`src/durable/sessionDO.ts`](./src/durable/sessionDO.ts) | Streamable HTTP JSON-RPC 2.0 MCP server exposing **28 tools across 8 modules**, toggleable `MCP_READ_ONLY=true` safety lock, PBKDF2 + AES-256-GCM encrypted message vault, and per-account `ConversationSessionDO` Durable Object isolation |
+| **2. Dual-Mode MCP & Vault** | [`src/mcp/server.ts`](./src/mcp/server.ts), [`src/mcp/tools.ts`](./src/mcp/tools.ts), [`src/security/vault.ts`](./src/security/vault.ts), [`src/durable/sessionDO.ts`](./src/durable/sessionDO.ts) | Streamable HTTP JSON-RPC 2.0 MCP server exposing **32 structured MCP tools (`MCP_TOOLS` = 32) across 8 modules** (including SAIF 3-Box guardrail & B2B GTM tools), toggleable `MCP_READ_ONLY=true` safety lock, PBKDF2 + AES-256-GCM encrypted message vault, and per-account `ConversationSessionDO` Durable Object isolation |
 | **3. Self-Hosted CRM & Omnichannel** | [`src/crm/inbox.ts`](./src/crm/inbox.ts), [`src/channels/omnichannel.ts`](./src/channels/omnichannel.ts) | Shared team inbox, **24-hour Meta reply window calculator**, **CTWA ad attribution** capture, **STOP/opt-out** broadcast compliance, deal pipeline stages, and automation rules supporting `live`, `dry_run`, and `shadow` modes |
 | **4. Autonomous AI, `/sql` vs `/rag` & Vertical Skills** | [`src/agents/orchestrator.ts`](./src/agents/orchestrator.ts), [`src/agents/memory.ts`](./src/agents/memory.ts), [`src/retrieval/dualRetrieval.ts`](./src/retrieval/dualRetrieval.ts), [`src/ai/providerRouter.ts`](./src/ai/providerRouter.ts), [`src/ai/usageLedger.ts`](./src/ai/usageLedger.ts), [`src/skills/`](./src/skills) | 3-layer user memory, multi-LLM automatic failover (`Workers AI -> OpenAI -> OpenRouter -> Groq -> Edge`), micro-USD pay-per-use ledger (`$0` idle), guardrailed `/sql` vs hybrid BM25+Cosine `/rag`, BANT sales lead scoring + handoff, natural-language fitness logger (`/fitness`), `/verify` fact-checker, and `/fx` currency converter |
 | **5. Multimodal Voice & Audio** | [`src/voice/audioPipeline.ts`](./src/voice/audioPipeline.ts), [`src/channels/twilioAdapter.ts`](./src/channels/twilioAdapter.ts) | Workers AI `@cf/openai/whisper-large-v3-turbo` voice-note transcription + summary, Twilio `X-Twilio-Signature` HMAC-SHA1 validation & TwiML replies, and ElevenLabs `opus_48000_64` async TTS synthesis |
 | **6. Approval-Gated ChatOps, Glasses & AI Radar** | [`src/ops/approvalGate.ts`](./src/ops/approvalGate.ts), [`src/channels/glassesHud.ts`](./src/channels/glassesHud.ts), [`src/ops/aiTrafficMonitor.ts`](./src/ops/aiTrafficMonitor.ts) | Approval-gated Cloudflare ops (`cache.purge`, `dns.upsert`, `worker.kv_put`) executed only after WhatsApp button tap or MCP approval, glanceable Smart-Glasses WebKit HUD (`/glasses`), and AI referral (`chatgpt.com`, `perplexity.ai`, `claude.ai`) vs crawler (`GPTBot`, `ClaudeBot`) alerts |
 | **7. Official Key Transparency Auditor** | [`src/security/plexiAuditor.ts`](./src/security/plexiAuditor.ts) | Queries Cloudflare Plexi (`whatsapp.key-transparency.v1`), verifies `<epoch>/<64-hex>` SHA-256 root integrity, and falls back gracefully when offline |
-| **8. Interactive Web Command Center** | [`src/ui/dashboardHtml.ts`](./src/ui/dashboardHtml.ts), [`public/index.html`](./public/index.html) | Zero-build dark-mode web console (`/admin`) with 6 tabs: 27-Repo Matrix, CRM & 24h Inbox, Agent/Slash Playground, Live 28-Tool MCP Studio, CF Ops Queue & AI Traffic Radar, and Plexi Auditor |
+| **8. Interactive Web Command Center & B2B 3-Box Studio** | [`src/ui/dashboardHtml.ts`](./src/ui/dashboardHtml.ts), [`src/b2b-guardrail.ts`](./src/b2b-guardrail.ts), [`src/b2b-gtm.ts`](./src/b2b-gtm.ts), [`public/index.html`](./public/index.html) | Zero-build dark-mode web console (`/admin`) with **7 tabs**: 27-Repo Matrix, CRM & 24h Inbox, Agent/Slash Playground, Live **32-Tool** MCP Studio, CF Ops Queue & AI Traffic Radar, Plexi Auditor, and **Tab 7 B2B 3-Box Guardrail** (catalog evaluator, W50 Outreach Pack & 5x External Feedback Tracker) |
 
 ---
 
@@ -102,11 +103,16 @@ npx wrangler deploy
 
 | Method & Path | Purpose |
 |---|---|
-| `GET /` or `GET /admin` | Interactive 6-tab Dark-Mode Command Center + passive AI Traffic Radar |
+| `GET /` or `GET /admin` | Interactive **7-tab** Dark-Mode Command Center (incl. 32-Tool MCP Studio & Tab 7 B2B 3-Box Guardrail / W50 GTM) + passive AI Traffic Radar |
 | `GET /glasses` | Glanceable monochrome Smart-Glasses WebKit HUD |
 | `GET /health` | Worker status, active counts, and MCP read-only lock status |
 | `GET /api/curation` | JSON inventory of all 27 curated GitHub projects (`?pillar=...` filter) |
-| `POST /mcp` | JSON-RPC 2.0 Streamable HTTP MCP endpoint (`28` tools across `8` modules) |
+| `GET /api/demo/b2b-presets` | SAIF 3-Box B2B catalog presets (`toko-bangunan`, `klinik-gigi`, `distributor-grosir`) |
+| `POST /api/demo/b2b-eval` | Deterministic 3-Box catalog guardrail evaluator (order tickets, `[PERLU ADMIN]` escalations, prompt-injection refusal) |
+| `GET /api/b2b/w50-outreach-pack` | Honest 5-vertical Indonesian B2B outreach kit (`toko-bangunan`, `klinik-gigi`, `distributor-grosir`, `ritel-cabang`, `fnb`) |
+| `POST /api/b2b/outreach-draft` | Tailored Indonesian WhatsApp proposal generator with 3-month free-activation bundle math |
+| `GET / POST /api/b2b/feedback` | W50 5x external negative feedback logger & quota progress summary |
+| `POST /mcp` | JSON-RPC 2.0 Streamable HTTP MCP endpoint (`32` tools across `8` modules) |
 | `GET /webhook` / `POST /webhook` | Meta WhatsApp Cloud API verification challenge & HMAC-SHA256 webhook pipeline |
 | `POST /webhook/twilio` | Twilio WhatsApp form webhook with `X-Twilio-Signature` HMAC-SHA1 verification |
 | `POST /webhook/omnichannel/:channel` | Unified webhook for `whatsapp`, `telegram`, `instagram`, and `messenger` |

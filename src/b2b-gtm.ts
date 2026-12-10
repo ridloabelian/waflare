@@ -116,13 +116,13 @@ const VERTICAL_META: Record<string, { canonical: string; label: string; defaultP
     canonical: "ritel-cabang",
     label: "Ritel Multi-Cabang",
     defaultPain: "cabang kewalahan sinkron stok & harga promo sehingga butuh pemisahan tegas AI intake vs keputusan admin",
-    demoSlug: "ritel-cabang"
+    demoSlug: ""
   },
   fnb: {
     canonical: "fnb",
     label: "F&B & Katering B2B",
     defaultPain: "pesanan partai besar sering campur request khusus dan butuh tiket produksi tepat waktu",
-    demoSlug: "fnb"
+    demoSlug: ""
   }
 };
 
@@ -206,7 +206,9 @@ export function draftB2bOutreachProposal(input: B2bOutreachProposalInput): B2bOu
 
   const recommendedTier = selectSaifTier(dailyWaChats, adminCount);
   const tierDetails = TIER_SPECS[recommendedTier];
-  const verticalDemo = `${SAIF_DEMO_URLS.liveDemo}/${verticalInfo.demoSlug}`;
+  const verticalDemo = verticalInfo.demoSlug
+    ? `${SAIF_DEMO_URLS.liveDemo}/${verticalInfo.demoSlug}`
+    : SAIF_DEMO_URLS.liveDemo;
 
   const whatsappCopy = [
     `Halo Tim ${businessName}, saya Ridlo dari SAIF AI (${verticalInfo.label}).`,
@@ -311,5 +313,182 @@ export function logB2bExternalFeedback(
   return {
     entry,
     summary: getB2bFeedbackSummary(store)
+  };
+}
+
+export interface W50OutreachPackItem {
+  vertical: "toko-bangunan" | "klinik-gigi" | "distributor-grosir" | "ritel-cabang" | "fnb";
+  label: string;
+  recommendedTier: B2bOutreachTierName;
+  monthlyPriceIdr: number;
+  threeMonthFreeActivation: {
+    upfrontMonths: number;
+    monthlyPriceIdr: number;
+    upfrontTotalIdr: number;
+    freeActivation: boolean;
+    activationFeeWaivedIdr: number;
+    offerSummary: string;
+  };
+  demoUrl: string;
+  roiCalculatorUrl: string;
+  whatsappMessage: string;
+  waMeUrl: string;
+  objectionPreempt: string;
+  feedbackCurlTemplate: string;
+}
+
+export interface W50OutreachPack {
+  contract: "saif-w50-outreach-v1";
+  shiddiqCompliant: true;
+  targetFeedbackQuota: number;
+  roiCalculatorUrl: string;
+  demoIndexUrl: string;
+  verticals: W50OutreachPackItem[];
+}
+
+const W50_VERTICAL_PRESETS: ReadonlyArray<{
+  vertical: W50OutreachPackItem["vertical"];
+  sampleBusinessPlaceholder: string;
+  dailyWaChats: number;
+  adminCount: number;
+  painPoint: string;
+  objectionPreempt: string;
+  sampleFeedbackCategory: string;
+  sampleObjectionText: string;
+  sampleAction: string;
+}> = [
+  {
+    vertical: "toko-bangunan",
+    sampleBusinessPlaceholder: "Bapak/Ibu Pemilik Toko Bangunan",
+    dailyWaChats: 110,
+    adminCount: 3,
+    painPoint:
+      "admin sibuk melayani chat harga semen/besi/cat dan rawan terlewat saat jam sibuk atau malam hari",
+    objectionPreempt:
+      "Jika khawatir AI mengarang diskon atau stok: Box 2 otomatis mengirim tag [PERLU ADMIN] setiap ada kata nego, bukti transfer, atau barang non-katalog.",
+    sampleFeedbackCategory: "trust_hallucination",
+    sampleObjectionText: "Khawatir bot WA memberi potongan harga material tanpa izin mandor/owner",
+    sampleAction: "Tunjukkan eskalasi [PERLU ADMIN] di /demo/toko-bangunan"
+  },
+  {
+    vertical: "klinik-gigi",
+    sampleBusinessPlaceholder: "Tim Admin Klinik Gigi",
+    dailyWaChats: 60,
+    adminCount: 2,
+    painPoint:
+      "calon pasien chat di luar jam praktik untuk jadwal scaling/tambal sementara front-office tidak standby 24 jam",
+    objectionPreempt:
+      "Tarif layanan dikunci 100% dari daftar resmi klinik; komplain nyeri atau permintaan refund langsung dieskalasi ke admin manusia.",
+    sampleFeedbackCategory: "clinical_boundary",
+    sampleObjectionText: "Keluhan nyeri pasien dan refund tidak boleh dijawab otomatis oleh AI",
+    sampleAction: "Demo filter komplain -> [PERLU ADMIN] di /demo/klinik-gigi"
+  },
+  {
+    vertical: "distributor-grosir",
+    sampleBusinessPlaceholder: "Tim Sales & Gudang Distributor",
+    dailyWaChats: 220,
+    adminCount: 5,
+    painPoint:
+      "order karungan/karton menumpuk di chat campur konfirmasi transfer dan permintaan termin tempo",
+    objectionPreempt:
+      "Order katalog rutin langsung menghasilkan tiket [ORDER BARU] untuk gudang dengan total IDR presisi, sedangkan termin kredit dan bukti transfer masuk antrean admin.",
+    sampleFeedbackCategory: "workflow_fit",
+    sampleObjectionText: "Banyak pembeli campur pesan baru dengan kirim bukti transfer atau minta tempo",
+    sampleAction: "Uji pemisahan [ORDER BARU] vs [PERLU ADMIN] di /demo/distributor-grosir"
+  },
+  {
+    vertical: "ritel-cabang",
+    sampleBusinessPlaceholder: "Tim Operasional Ritel Multi-Cabang",
+    dailyWaChats: 250,
+    adminCount: 5,
+    painPoint:
+      "cabang kewalahan sinkron pertanyaan stok & jam buka sehingga respons WA lambat dan potensi omzet terlewat",
+    objectionPreempt:
+      "Tidak memakai trik spam broadcast: menggunakan official queue/anti-ban throttling dan tetap terpisah bersih bila butuh integrasi ERP/Odoo sebagai add-on terpisah.",
+    sampleFeedbackCategory: "ban_risk",
+    sampleObjectionText: "Takut nomor WhatsApp utama cabang kena blokir saat traffic tinggi",
+    sampleAction: "Tunjukkan anti-ban token bucket & Official API mode + /kalkulator-roi"
+  },
+  {
+    vertical: "fnb",
+    sampleBusinessPlaceholder: "Tim CS F&B & Katering",
+    dailyWaChats: 120,
+    adminCount: 3,
+    painPoint:
+      "pesanan partai/catering masuk bersamaan di jam makan siang dan rawan salah catat item menu maupun subtotal",
+    objectionPreempt:
+      "Bot hanya menghitung subtotal dari menu & satuan katalog terverifikasi; permintaan menu custom atau alergi langsung diserahkan ke admin.",
+    sampleFeedbackCategory: "pricing",
+    sampleObjectionText: "Perlu hitung balik modal biaya admin lembur vs retainer bulanan",
+    sampleAction: "Kirim simulasi penghematan via /kalkulator-roi"
+  }
+];
+
+/**
+ * Build an honest (Shiddiq / zero fabricated claims) 5-vertical W50 Indonesian B2B outreach pack.
+ */
+export function buildW50OutreachPack(): W50OutreachPack {
+  const verticals: W50OutreachPackItem[] = W50_VERTICAL_PRESETS.map((preset) => {
+    const proposal = draftB2bOutreachProposal({
+      businessName: preset.sampleBusinessPlaceholder,
+      vertical: preset.vertical,
+      dailyWaChats: preset.dailyWaChats,
+      adminCount: preset.adminCount,
+      painPoint: preset.painPoint
+    });
+
+    const whatsappMessage = [
+      `Assalamu'alaikum / Halo ${preset.sampleBusinessPlaceholder}, saya Ridlo dari SAIF AI.`,
+      "",
+      `Kami membantu bisnis ${proposal.verticalLabel} merapikan intake WhatsApp tanpa bot ngarang harga (${preset.painPoint}).`,
+      "",
+      `Dengan kontrak *SAIF 3-Box Anti-Halusinasi*:`,
+      ...THREE_BOX_SCOPE_LOCK_ITEMS.map((item) => `• ${item}`),
+      "",
+      `Rekomendasi awal: paket *${proposal.recommendedTier} (${proposal.tierDetails.monthlyLabel})* — tersedia opsi komitmen 3 bulan di muka (${formatIdr(proposal.threeMonthBundle.upfrontTotalIdr)}) tanpa biaya aktivasi (${formatIdr(proposal.threeMonthBundle.activationFeeWaivedIdr)}).`,
+      "",
+      `Anda bisa cek langsung tanpa komitmen dulu:`,
+      `• Demo Interaktif 3-Box: ${proposal.demoUrls.verticalDemo}`,
+      `• Kalkulator Estimasi ROI: ${SAIF_DEMO_URLS.roiCalculator}`,
+      "",
+      `${preset.objectionPreempt} Jika berkenan, balas pesan ini dengan 5-10 SKU utama Anda untuk kami uji langsung.`
+    ].join("\n");
+
+    const curlPayload = JSON.stringify({
+      prospectName: `Prospek ${proposal.verticalLabel}`,
+      vertical: preset.vertical,
+      channel: "WhatsApp",
+      objectionCategory: preset.sampleFeedbackCategory,
+      rawFeedback: preset.sampleObjectionText,
+      actionTaken: preset.sampleAction,
+      nextFollowUpDate: "2026-12-12"
+    });
+
+    const feedbackCurlTemplate =
+      `curl -sS -X POST https://waflare.workers.dev/api/b2b/feedback ` +
+      `-H 'Content-Type: application/json' -d '${curlPayload.replace(/'/g, "'\\''")}'`;
+
+    return {
+      vertical: preset.vertical,
+      label: proposal.verticalLabel,
+      recommendedTier: proposal.recommendedTier,
+      monthlyPriceIdr: proposal.tierDetails.monthlyPriceIdr,
+      threeMonthFreeActivation: proposal.threeMonthBundle,
+      demoUrl: proposal.demoUrls.verticalDemo,
+      roiCalculatorUrl: SAIF_DEMO_URLS.roiCalculator,
+      whatsappMessage,
+      waMeUrl: `https://wa.me/?text=${encodeURIComponent(whatsappMessage)}`,
+      objectionPreempt: preset.objectionPreempt,
+      feedbackCurlTemplate
+    };
+  });
+
+  return {
+    contract: "saif-w50-outreach-v1",
+    shiddiqCompliant: true,
+    targetFeedbackQuota: W50_FEEDBACK_TARGET_COUNT,
+    roiCalculatorUrl: SAIF_DEMO_URLS.roiCalculator,
+    demoIndexUrl: SAIF_DEMO_URLS.liveDemo,
+    verticals
   };
 }

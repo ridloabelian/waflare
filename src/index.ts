@@ -21,6 +21,7 @@ import {
 } from "./b2b-guardrail.ts";
 import {
   B2bGtmValidationError,
+  buildW50OutreachPack,
   draftB2bOutreachProposal,
   getB2bFeedbackSummary,
   logB2bExternalFeedback,
@@ -401,6 +402,10 @@ export function createWaflareApp(initialStore?: WaflareStore): WaflareApp {
       }
 
       // 11. SAIF B2B Live GTM Outreach & W50 5x External Negative Feedback Engine
+      if (request.method === "GET" && path === "/api/b2b/w50-outreach-pack") {
+        return Response.json({ ok: true, ...buildW50OutreachPack() });
+      }
+
       if (request.method === "POST" && path === "/api/b2b/outreach-draft") {
         const body = await parseJsonBodySafe(request);
         if (!body) {

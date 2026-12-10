@@ -6,9 +6,11 @@ import {
   B2bGtmValidationError,
   SAIF_DEMO_URLS,
   W50_FEEDBACK_TARGET_COUNT,
+  buildW50OutreachPack,
   draftB2bOutreachProposal,
   getB2bFeedbackSummary,
-  type B2bOutreachProposal
+  type B2bOutreachProposal,
+  type W50OutreachPack
 } from "../src/b2b-gtm.ts";
 import type { B2bFeedbackEntry, B2bFeedbackSummary } from "../src/types.ts";
 
@@ -294,4 +296,48 @@ test("GET /admin renders W50 Outreach Draft & 5x External Feedback Tracker wired
   assert.ok(html.includes('id="b2bFeedbackTable"'));
   assert.ok(html.includes("/api/b2b/outreach-draft"));
   assert.ok(html.includes("/api/b2b/feedback"));
+});
+
+test("buildW50OutreachPack produces all 5 honest Indonesian verticals with exact saif.co.id demo & ROI URLs", () => {
+  const pack = buildW50OutreachPack();
+  assert.equal(pack.contract, "saif-w50-outreach-v1");
+  assert.equal(pack.shiddiqCompliant, true);
+  assert.equal(pack.targetFeedbackQuota, 5);
+  assert.equal(pack.roiCalculatorUrl, "https://saif.co.id/kalkulator-roi");
+  assert.equal(pack.verticals.length, 5);
+
+  assert.deepEqual(
+    pack.verticals.map((v) => v.vertical),
+    ["toko-bangunan", "klinik-gigi", "distributor-grosir", "ritel-cabang", "fnb"]
+  );
+
+  const demoByVertical = Object.fromEntries(pack.verticals.map((v) => [v.vertical, v.demoUrl]));
+  assert.equal(demoByVertical["toko-bangunan"], "https://saif.co.id/demo/toko-bangunan");
+  assert.equal(demoByVertical["klinik-gigi"], "https://saif.co.id/demo/klinik-gigi");
+  assert.equal(demoByVertical["distributor-grosir"], "https://saif.co.id/demo/distributor-grosir");
+  assert.equal(demoByVertical["ritel-cabang"], "https://saif.co.id/demo");
+  assert.equal(demoByVertical["fnb"], "https://saif.co.id/demo");
+
+  for (const item of pack.verticals) {
+    assert.equal(item.roiCalculatorUrl, "https://saif.co.id/kalkulator-roi");
+    assert.ok(item.monthlyPriceIdr >= 3_500_000);
+    assert.equal(item.threeMonthFreeActivation.freeActivation, true);
+    assert.ok(item.whatsappMessage.includes(item.demoUrl));
+    assert.ok(item.whatsappMessage.includes("https://saif.co.id/kalkulator-roi"));
+    assert.ok(item.waMeUrl.startsWith("https://wa.me/?text="));
+    assert.ok(item.objectionPreempt.length > 20);
+    assert.ok(item.feedbackCurlTemplate.includes("/api/b2b/feedback"));
+  }
+});
+
+test("GET /api/b2b/w50-outreach-pack exposes all 5 verticals over Worker fetch()", async () => {
+  const app = createWaflareApp();
+  const res = await app.fetch(new Request("https://waflare.workers.dev/api/b2b/w50-outreach-pack"));
+  assert.equal(res.status, 200);
+
+  const payload = (await res.json()) as { ok: boolean } & W50OutreachPack;
+  assert.equal(payload.ok, true);
+  assert.equal(payload.contract, "saif-w50-outreach-v1");
+  assert.equal(payload.verticals.length, 5);
+  assert.equal(payload.roiCalculatorUrl, "https://saif.co.id/kalkulator-roi");
 });
