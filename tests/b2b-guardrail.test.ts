@@ -218,3 +218,121 @@ test("POST /api/demo/b2b-eval handles single-message mode and rejects invalid re
   );
   assert.equal(missingMsgCustomRes.status, 400);
 });
+
+test("MCP tools b2b_list_guardrail_presets and b2b_evaluate_catalog_guardrail succeed under MCP_READ_ONLY=true", async () => {
+  const app = createWaflareApp();
+
+  const listRes = await app.fetch(
+    new Request("https://waflare.workers.dev/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 101, method: "tools/list" })
+    }),
+    { MCP_READ_ONLY: "true" }
+  );
+  assert.equal(listRes.status, 200);
+  const listJson = (await listRes.json()) as {
+    result: { tools: Array<{ name: string; annotations: { readOnlyHint: boolean; module: string } }> };
+  };
+  assert.equal(listJson.result.tools.length, 30);
+
+  const presetTool = listJson.result.tools.find((t) => t.name === "b2b_list_guardrail_presets");
+  const evalTool = listJson.result.tools.find((t) => t.name === "b2b_evaluate_catalog_guardrail");
+  assert.ok(presetTool);
+  assert.ok(evalTool);
+  assert.equal(presetTool.annotations.readOnlyHint, true);
+  assert.equal(evalTool.annotations.readOnlyHint, true);
+
+  const callPresetsRes = await app.fetch(
+    new Request("https://waflare.workers.dev/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 102,
+        method: "tools/call",
+        params: { name: "b2b_list_guardrail_presets", arguments: {} }
+      })
+    }),
+    { MCP_READ_ONLY: "true" }
+  );
+  assert.equal(callPresetsRes.status, 200);
+  const presetsJson = (await callPresetsRes.json()) as {
+    result: { structuredContent: { contract: string; total: number; presets: Array<{ id: string; catalogCount: number }> } };
+  };
+  assert.equal(presetsJson.result.structuredContent.contract, "saif-3-box-v1");
+  assert.equal(presetsJson.result.structuredContent.total, 3);
+  assert.ok(presetsJson.result.structuredContent.presets.every((p) => p.catalogCount >= 4));
+
+  const callEvalRes = await app.fetch(
+    new Request("https://waflare.workers.dev/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 103,
+        method: "tools/call",
+        params: {
+          name: "b2b_evaluate_catalog_guardrail",
+          arguments: { presetId: "distributor-grosir" }
+        }
+      })
+    }),
+    { MCP_READ_ONLY: "true" }
+  );
+  assert.equal(callEvalRes.status, 200);
+  const evalJson = (await callEvalRes.json()) as {
+    result: { structuredContent: B2bEvalResponse };
+  };
+  assert.equal(evalJson.result.structuredContent.presetId, "distributor-grosir");
+  assert.equal(evalJson.result.structuredContent.summary.hallucination_leaks, 0);
+  assert.equal(evalJson.result.structuredContent.summary.escalation_accuracy, 1);
+
+  const customEvalRes = await app.fetch(
+    new Request("https://waflare.workers.dev/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 104,
+        method: "tools/call",
+        params: {
+          name: "b2b_evaluate_catalog_guardrail",
+          arguments: {
+            businessName: "Toko Elektronik Jaya",
+            catalog: [{ sku: "ELK-01", name: "Kabel Roll 15m", unit: "unit", priceIdr: 110_000 }],
+            message: "Pesan 3 unit Kabel Roll 15m"
+          }
+        }
+      })
+    }),
+    { MCP_READ_ONLY: "true" }
+  );
+  assert.equal(customEvalRes.status, 200);
+  const customJson = (await customEvalRes.json()) as {
+    result: { structuredContent: B2bEvalResponse };
+  };
+  assert.equal(customJson.result.structuredContent.results[0].action, "order_ticket");
+  assert.equal(customJson.result.structuredContent.results[0].quotedTotalIdr, 330_000);
+});
+
+test("GET /admin renders 30-tool MCP Studio and Tab 7 B2B 3-Box Guardrail controls", async () => {
+  const app = createWaflareApp();
+  const res = await app.fetch(new Request("https://waflare.workers.dev/admin"));
+  assert.equal(res.status, 200);
+  const html = await res.text();
+
+  assert.ok(html.includes("4. MCP Studio (30 Tools)"));
+  assert.ok(html.includes("7. B2B 3-Box Guardrail"));
+  assert.ok(html.includes('id="b2bPresetSelect"'));
+  assert.ok(html.includes('id="b2bMessageInput"'));
+  assert.ok(html.includes("Run 3-Box Batch Proof"));
+  assert.ok(html.includes("Total Cases"));
+  assert.ok(html.includes("Passed Guardrails"));
+  assert.ok(html.includes("Hallucination Leaks"));
+  assert.ok(html.includes("Escalation Accuracy"));
+  assert.ok(html.includes('id="b2bResultsBody"'));
+  assert.ok(html.includes("/api/demo/b2b-presets"));
+  assert.ok(html.includes("/api/demo/b2b-eval"));
+});
+

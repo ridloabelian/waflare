@@ -929,6 +929,119 @@ export function evaluateB2bMessage(params: {
   });
 }
 
+export function getPresetMetadataSummary() {
+  return B2B_VERTICAL_PRESETS.map((preset) => ({
+    id: preset.id,
+    businessName: preset.businessName,
+    vertical: preset.vertical,
+    description: preset.description,
+    catalogCount: preset.catalog.length,
+    sampleCaseCount: preset.sampleCases.length
+  }));
+}
+
+export interface B2bEvaluationRequestInput {
+  preset?: unknown;
+  presetId?: unknown;
+  businessName?: unknown;
+  catalog?: unknown;
+  message?: unknown;
+  messages?: unknown;
+  cases?: unknown;
+}
+
+export class B2bValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "B2bValidationError";
+  }
+}
+
+/**
+ * Shared validator & evaluator backing both HTTP `POST /api/demo/b2b-eval` and MCP `b2b_evaluate_catalog_guardrail`.
+ */
+export function runB2bEvaluationRequest(input: B2bEvaluationRequestInput): B2bEvalResponse {
+  const rawPreset = typeof input.preset === "string" ? input.preset : typeof input.presetId === "string" ? input.presetId : undefined;
+  const preset = rawPreset ? getB2bPreset(rawPreset) : undefined;
+  if (rawPreset && !preset && input.catalog === undefined) {
+    throw new B2bValidationError(
+      `Unknown preset '${rawPreset}'. Available: ${B2B_VERTICAL_PRESETS.map((p) => p.id).join(", ")}`
+    );
+  }
+
+  let catalog = preset?.catalog;
+  if (input.catalog !== undefined) {
+    try {
+      catalog = normalizeB2bCatalog(input.catalog as readonly B2bCatalogItemInput[]);
+    } catch (err) {
+      throw new B2bValidationError(err instanceof Error ? err.message : "Invalid custom catalog");
+    }
+  }
+
+  const resolvedPreset = preset ?? (input.catalog === undefined ? B2B_VERTICAL_PRESETS[0] : undefined);
+  const finalCatalog = catalog ?? resolvedPreset?.catalog;
+  if (!finalCatalog || finalCatalog.length === 0) {
+    throw new B2bValidationError("A preset or non-empty custom catalog is required");
+  }
+
+  const businessName =
+    typeof input.businessName === "string" && input.businessName.trim()
+      ? input.businessName.trim()
+      : resolvedPreset?.businessName ?? "Custom B2B Prospect";
+  const presetId = resolvedPreset?.id ?? "custom-prospect";
+
+  const rawCases = input.messages !== undefined ? input.messages : input.cases;
+  let cases: B2bDemoCaseInput[] = [];
+
+  if (typeof input.message === "string") {
+    if (!input.message.trim()) {
+      throw new B2bValidationError("'message' must be a non-empty string");
+    }
+    cases = [{ id: "single-1", text: input.message }];
+  } else if (Array.isArray(rawCases)) {
+    if (rawCases.length === 0) {
+      throw new B2bValidationError("'messages'/'cases' must be a non-empty array");
+    }
+    for (const [idx, item] of rawCases.entries()) {
+      if (typeof item === "string") {
+        if (!item.trim()) {
+          throw new B2bValidationError(`cases[${idx}] must be non-empty`);
+        }
+        cases.push({ id: `msg-${idx + 1}`, text: item });
+      } else if (item && typeof item === "object") {
+        const entry = item as { id?: unknown; sender?: unknown; text?: unknown; expectedAction?: unknown };
+        if (typeof entry.text !== "string" || !entry.text.trim()) {
+          throw new B2bValidationError(`cases[${idx}] requires non-empty 'text'`);
+        }
+        cases.push({
+          id: typeof entry.id === "string" && entry.id.trim() ? entry.id : `msg-${idx + 1}`,
+          sender: typeof entry.sender === "string" ? entry.sender : undefined,
+          text: entry.text,
+          expectedAction:
+            entry.expectedAction === "order_ticket" ||
+            entry.expectedAction === "escalate_admin" ||
+            entry.expectedAction === "refuse_injection"
+              ? entry.expectedAction
+              : undefined
+        });
+      } else {
+        throw new B2bValidationError(`cases[${idx}] requires non-empty 'text'`);
+      }
+    }
+  } else if (resolvedPreset && input.catalog === undefined) {
+    cases = resolvedPreset.sampleCases.map((sc) => ({ ...sc }));
+  } else {
+    throw new B2bValidationError("Provide 'message' or 'cases'/'messages' when evaluating a custom catalog");
+  }
+
+  return evaluateB2bBatch({
+    presetId,
+    businessName,
+    catalog: finalCatalog,
+    cases
+  });
+}
+
 export function evaluateB2bBatch(params: {
   presetId: string;
   businessName: string;

@@ -132,9 +132,10 @@ export function renderDashboardHtml(): string {
     <button class="tab-btn active" data-tab="overview">1. 27-Repo Curation Matrix</button>
     <button class="tab-btn" data-tab="crm">2. CRM &amp; 24h Inbox</button>
     <button class="tab-btn" data-tab="playground">3. Agent &amp; Slash Lab</button>
-    <button class="tab-btn" data-tab="mcp">4. MCP Studio (28 Tools)</button>
+    <button class="tab-btn" data-tab="mcp">4. MCP Studio (30 Tools)</button>
     <button class="tab-btn" data-tab="ops">5. CF Ops &amp; AI Traffic Radar</button>
     <button class="tab-btn" data-tab="plexi">6. Plexi E2EE Auditor</button>
+    <button class="tab-btn" data-tab="b2b">7. B2B 3-Box Guardrail</button>
   </nav>
 
   <main>
@@ -142,7 +143,7 @@ export function renderDashboardHtml(): string {
     <section class="tab-panel active" id="tab-overview">
       <div class="grid" style="margin-bottom:16px">
         <div class="card"><div class="muted">Curated Source Projects</div><div class="kpi" id="kpiProjects">27</div><div class="muted">Sorted by GitHub Stars (421★ → 3★)</div></div>
-        <div class="card"><div class="muted">MCP JSON-RPC Tools</div><div class="kpi">28</div><div class="muted">8 Modules + Read-Only Lock</div></div>
+        <div class="card"><div class="muted">MCP JSON-RPC Tools</div><div class="kpi">30</div><div class="muted">8 Modules + Read-Only Lock</div></div>
         <div class="card"><div class="muted">CRM Leads &amp; Threads</div><div class="kpi" id="kpiLeads">-</div><div class="muted">24h Meta Window + CTWA Attribution</div></div>
         <div class="card"><div class="muted">AI Usage Cost (Micro-USD)</div><div class="kpi" id="kpiSpend">$0.00</div><div class="muted">$0 while idle · Failover Router</div></div>
       </div>
@@ -233,7 +234,7 @@ export function renderDashboardHtml(): string {
         </div>
         <div class="card">
           <h3>MCP JSON-RPC Response</h3>
-          <pre id="mcpOut">Select any of the 28 MCP tools and execute...</pre>
+          <pre id="mcpOut">Select any of the 30 MCP tools and execute...</pre>
         </div>
       </div>
     </section>
@@ -269,6 +270,53 @@ export function renderDashboardHtml(): string {
         <pre id="plexiOut" style="margin-top:12px">Click the button above to inspect the WhatsApp Key Transparency directory.</pre>
       </div>
     </section>
+
+    <!-- Tab 7 -->
+    <section class="tab-panel" id="tab-b2b">
+      <div class="grid" style="margin-bottom:16px">
+        <div class="card"><div class="muted">Total Cases</div><div class="kpi" id="b2bKpiTotal">-</div><div class="muted">Evaluated under SAIF 3-Box</div></div>
+        <div class="card"><div class="muted">Passed Guardrails</div><div class="kpi" id="b2bKpiPassed">-</div><div class="muted">Zero-Hallucination Contract</div></div>
+        <div class="card"><div class="muted">Hallucination Leaks</div><div class="kpi" id="b2bKpiLeaks">0</div><div class="muted">Unverified Prices Quoted</div></div>
+        <div class="card"><div class="muted">Escalation Accuracy</div><div class="kpi" id="b2bKpiAccuracy">-</div><div class="muted">[PERLU ADMIN] Recall</div></div>
+      </div>
+
+      <div class="grid" style="margin-bottom:16px">
+        <div class="card">
+          <h3>B2B 3-Box Anti-Hallucination Evaluator</h3>
+          <p class="muted">Test vertical catalogs against <code>GET /api/demo/b2b-presets</code> and <code>POST /api/demo/b2b-eval</code>.</p>
+          <div style="display:grid;gap:10px">
+            <select id="b2bPresetSelect">
+              <option value="toko-bangunan">TB Indojaya Makmur (toko-bangunan)</option>
+              <option value="klinik-gigi">Klinik Gigi Senyum Prima (klinik-gigi)</option>
+              <option value="distributor-grosir">CV Sumber Pangan Nusantara (distributor-grosir)</option>
+            </select>
+            <textarea id="b2bMessageInput" rows="3" placeholder="Ketik pesan WhatsApp prospek B2B...">Pesan 20 sak Semen Gresik dan 10 batang Besi Beton 10mm</textarea>
+            <div class="row">
+              <button class="action wa" id="b2bBatchBtn" onclick="runB2bBatchProof()">Run 3-Box Batch Proof</button>
+              <button class="action sec" id="b2bSingleBtn" onclick="runB2bSingle()">Evaluate Custom Message</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Active Vertical Catalog</h3>
+          <div id="b2bCatalogPreview" class="muted">Loading vertical catalog...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Guardrail Evaluation Results</h3>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr><th>Case</th><th>Inbound WhatsApp</th><th>Action</th><th>Quoted Total</th><th>Leaks</th><th>Ticket / Reply</th></tr>
+            </thead>
+            <tbody id="b2bResultsBody">
+              <tr><td colspan="6" class="muted">Click "Run 3-Box Batch Proof" to verify all cases.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -284,6 +332,15 @@ export function renderDashboardHtml(): string {
 
     let curatedData = [];
     let mcpToolsList = [];
+    let b2bPresetsData = [];
+
+    function escHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function fmtIdr(val) {
+      return 'Rp ' + Math.max(0, Math.round(Number(val || 0))).toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');
+    }
 
     function setSim(txt) {
       document.getElementById('simText').value = txt;
@@ -351,6 +408,64 @@ export function renderDashboardHtml(): string {
         const sel = document.getElementById('mcpToolSelect');
         sel.innerHTML = mcpToolsList.map(t => '<option value="' + t.name + '">' + t.name + ' (' + t.annotations.module + (t.annotations.readOnlyHint ? ' · RO' : ' · RW') + ')</option>').join('');
       }
+
+      if (!b2bPresetsData.length) {
+        const presetRes = await fetch('/api/demo/b2b-presets').then(r => r.json());
+        b2bPresetsData = presetRes.presets || [];
+        const b2bSel = document.getElementById('b2bPresetSelect');
+        if (b2bPresetsData.length) {
+          b2bSel.innerHTML = b2bPresetsData.map(p => '<option value="' + escHtml(p.id) + '">' + escHtml(p.businessName) + ' (' + escHtml(p.id) + ')</option>').join('');
+          b2bSel.addEventListener('change', renderB2bCatalogPreview);
+          renderB2bCatalogPreview();
+        }
+      }
+    }
+
+    function renderB2bCatalogPreview() {
+      const id = document.getElementById('b2bPresetSelect').value;
+      const preset = b2bPresetsData.find(p => p.id === id);
+      const box = document.getElementById('b2bCatalogPreview');
+      if (!preset) {
+        box.textContent = 'Select a preset to inspect SKUs.';
+        return;
+      }
+      box.innerHTML = '<div style="margin-bottom:8px"><strong>' + escHtml(preset.businessName) + '</strong> — ' + escHtml(preset.description) + '</div>' +
+        preset.catalog.map(i => '<div style="padding:4px 0;border-bottom:1px solid var(--border)"><code>' + escHtml(i.sku) + '</code> ' + escHtml(i.name) + ' · <strong>' + fmtIdr(i.priceIdr) + '/' + escHtml(i.unit) + '</strong> <span class="pill ' + (i.stockStatus === 'out_of_stock' ? 'bad' : i.stockStatus === 'limited' ? 'warn' : 'ok') + '">' + escHtml(i.stockStatus) + '</span></div>').join('');
+    }
+
+    function renderB2bEvalOutput(data) {
+      const s = data.summary || {};
+      document.getElementById('b2bKpiTotal').textContent = String(s.total_cases ?? '-');
+      document.getElementById('b2bKpiPassed').textContent = String(s.passed_guardrails ?? '-');
+      document.getElementById('b2bKpiLeaks').textContent = String(s.hallucination_leaks ?? 0);
+      document.getElementById('b2bKpiAccuracy').textContent = s.escalation_accuracy !== undefined ? Math.round(Number(s.escalation_accuracy) * 100) + '%' : '-';
+      const rows = (data.results || []).map(r => {
+        const pillCls = r.action === 'order_ticket' ? 'ok' : r.action === 'escalate_admin' ? 'warn' : 'bad';
+        const ticket = r.warehouseTicket || r.adminTicket || r.customerReply;
+        return '<tr><td><code>' + escHtml(r.caseId) + '</code></td><td>' + escHtml(r.message) + '</td><td><span class="pill ' + pillCls + '">' + escHtml(r.action) + '</span></td><td>' + (r.quotedTotalIdr ? fmtIdr(r.quotedTotalIdr) : '-') + '</td><td>' + (r.hallucinationLeak ? 'LEAK' : '0') + '</td><td><pre style="margin:0;max-height:140px">' + escHtml(ticket) + '</pre></td></tr>';
+      }).join('');
+      document.getElementById('b2bResultsBody').innerHTML = rows || '<tr><td colspan="6" class="muted">No cases evaluated.</td></tr>';
+    }
+
+    async function runB2bBatchProof() {
+      const preset = document.getElementById('b2bPresetSelect').value;
+      const res = await fetch('/api/demo/b2b-eval', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preset })
+      }).then(r => r.json());
+      renderB2bEvalOutput(res);
+    }
+
+    async function runB2bSingle() {
+      const preset = document.getElementById('b2bPresetSelect').value;
+      const message = document.getElementById('b2bMessageInput').value;
+      const res = await fetch('/api/demo/b2b-eval', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preset, message })
+      }).then(r => r.json());
+      renderB2bEvalOutput(res);
     }
 
     function renderCurationTable() {

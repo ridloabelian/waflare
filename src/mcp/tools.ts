@@ -4,9 +4,10 @@ import { SentlyDispatcher } from "../channels/sentlySdk.ts";
 import { auditWhatsAppKeyTransparency } from "../security/plexiAuditor.ts";
 import { transcribeVoiceNote, synthesizeVoiceReply } from "../voice/audioPipeline.ts";
 import { assessSalesLead } from "../skills/salesAgent.ts";
+import { getPresetMetadataSummary, runB2bEvaluationRequest } from "../b2b-guardrail.ts";
 
 /**
- * 28 structured MCP Tools across 8 operational modules (spirit122 + finereli + felipeadeildo + AMH WT).
+ * 30 structured MCP Tools across 8 operational modules (spirit122 + finereli + felipeadeildo + AMH WT + SAIF 3-Box).
  * Mutating tools have readOnly: false so MCP_READ_ONLY=true cleanly blocks them.
  */
 export const MCP_TOOLS: readonly McpToolDefinition[] = [
@@ -206,7 +207,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: { type: "object", properties: {} }
   },
 
-  // 8. Flows & Business Profile (2)
+  // 8. Flows, Business Profile & B2B 3-Box Guardrail (4)
   {
     name: "wa_get_business_profile",
     module: "flows_profile",
@@ -220,6 +221,29 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     description: "Simulate or validate a WhatsApp Flow screen submission.",
     readOnly: false,
     inputSchema: { type: "object", properties: { flowId: { type: "string" }, senderId: { type: "string" }, screen: { type: "string" } }, required: ["flowId", "senderId"] }
+  },
+  {
+    name: "b2b_list_guardrail_presets",
+    module: "flows_profile",
+    description: "List SAIF 3-Box B2B catalog vertical presets and demo case counts.",
+    readOnly: true,
+    inputSchema: { type: "object", properties: {} }
+  },
+  {
+    name: "b2b_evaluate_catalog_guardrail",
+    module: "flows_profile",
+    description: "Evaluate inbound WhatsApp B2B messages against a grounded preset or custom catalog using the SAIF 3-Box zero-hallucination guardrail.",
+    readOnly: true,
+    inputSchema: {
+      type: "object",
+      properties: {
+        presetId: { type: "string", enum: ["toko-bangunan", "klinik-gigi", "distributor-grosir"] },
+        message: { type: "string" },
+        cases: { type: "array" },
+        catalog: { type: "array" },
+        businessName: { type: "string" }
+      }
+    }
   }
 ] as const;
 
@@ -433,6 +457,26 @@ export async function executeMcpTool(
         flowId: String(args.flowId),
         senderId: String(args.senderId),
         screen: args.screen ? String(args.screen) : undefined
+      });
+
+    case "b2b_list_guardrail_presets": {
+      const presets = getPresetMetadataSummary();
+      return {
+        contract: "saif-3-box-v1",
+        total: presets.length,
+        presets
+      };
+    }
+
+    case "b2b_evaluate_catalog_guardrail":
+      return runB2bEvaluationRequest({
+        presetId: args.presetId,
+        preset: args.preset,
+        message: args.message,
+        cases: args.cases,
+        messages: args.messages,
+        catalog: args.catalog,
+        businessName: args.businessName
       });
 
     default:
