@@ -337,3 +337,26 @@ export interface CuratedProject {
   summary: string;
   capabilitiesMerged: string[];
 }
+
+export type B2bOutreachTierName = "Ringan" | "Sedang" | "SAIF Growth";
+
+export interface B2bFeedbackEntry {
+  id: string;
+  prospectName: string;
+  vertical: string;
+  channel: string;
+  objectionCategory: string;
+  rawFeedback: string;
+  actionTaken: string;
+  nextFollowUpDate: string;
+  createdAt: string;
+}
+
+export interface B2bFeedbackSummary {
+  loggedCount: number;
+  targetCount: number;
+  remainingToQuota: number;
+  quotaMet: boolean;
+  objectionBreakdown: Record<string, number>;
+  entries: B2bFeedbackEntry[];
+}

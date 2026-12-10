@@ -19,6 +19,23 @@ import {
   runB2bEvaluationRequest,
   type B2bEvaluationRequestInput
 } from "./b2b-guardrail.ts";
+import {
+  B2bGtmValidationError,
+  draftB2bOutreachProposal,
+  getB2bFeedbackSummary,
+  logB2bExternalFeedback,
+  type B2bFeedbackInput,
+  type B2bOutreachProposalInput
+} from "./b2b-gtm.ts";
+
+async function parseJsonBodySafe(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const raw = await request.json();
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  } catch {
+    return null;
+  }
+}
 
 export { ConversationSessionDO };
 
@@ -364,22 +381,58 @@ export function createWaflareApp(initialStore?: WaflareStore): WaflareApp {
       }
 
       if (request.method === "POST" && path === "/api/demo/b2b-eval") {
-        let rawBody: unknown;
-        try {
-          rawBody = await request.json();
-        } catch {
+        const body = await parseJsonBodySafe(request);
+        if (!body) {
           return Response.json({ ok: false, error: "Invalid JSON request body" }, { status: 400 });
         }
 
-        const body = (rawBody && typeof rawBody === "object" ? rawBody : {}) as B2bEvaluationRequestInput;
         try {
-          const batch = runB2bEvaluationRequest(body);
+          const batch = runB2bEvaluationRequest(body as B2bEvaluationRequestInput);
           return Response.json({
             ...batch,
             ...(batch.results.length === 1 ? { evaluation: batch.results[0] } : {})
           });
         } catch (err) {
           if (err instanceof B2bValidationError) {
+            return Response.json({ ok: false, error: err.message }, { status: 400 });
+          }
+          throw err;
+        }
+      }
+
+      // 11. SAIF B2B Live GTM Outreach & W50 5x External Negative Feedback Engine
+      if (request.method === "POST" && path === "/api/b2b/outreach-draft") {
+        const body = await parseJsonBodySafe(request);
+        if (!body) {
+          return Response.json({ ok: false, error: "Invalid JSON request body" }, { status: 400 });
+        }
+
+        try {
+          const proposal = draftB2bOutreachProposal(body as unknown as B2bOutreachProposalInput);
+          return Response.json({ ok: true, ...proposal });
+        } catch (err) {
+          if (err instanceof B2bGtmValidationError) {
+            return Response.json({ ok: false, error: err.message }, { status: 400 });
+          }
+          throw err;
+        }
+      }
+
+      if (request.method === "GET" && path === "/api/b2b/feedback") {
+        return Response.json({ ok: true, ...getB2bFeedbackSummary(store) });
+      }
+
+      if (request.method === "POST" && path === "/api/b2b/feedback") {
+        const body = await parseJsonBodySafe(request);
+        if (!body) {
+          return Response.json({ ok: false, error: "Invalid JSON request body" }, { status: 400 });
+        }
+
+        try {
+          const recorded = logB2bExternalFeedback(store, body as B2bFeedbackInput);
+          return Response.json({ ok: true, entry: recorded.entry, summary: recorded.summary, ...recorded.summary });
+        } catch (err) {
+          if (err instanceof B2bGtmValidationError) {
             return Response.json({ ok: false, error: err.message }, { status: 400 });
           }
           throw err;

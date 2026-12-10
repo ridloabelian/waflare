@@ -132,7 +132,7 @@ export function renderDashboardHtml(): string {
     <button class="tab-btn active" data-tab="overview">1. 27-Repo Curation Matrix</button>
     <button class="tab-btn" data-tab="crm">2. CRM &amp; 24h Inbox</button>
     <button class="tab-btn" data-tab="playground">3. Agent &amp; Slash Lab</button>
-    <button class="tab-btn" data-tab="mcp">4. MCP Studio (30 Tools)</button>
+    <button class="tab-btn" data-tab="mcp">4. MCP Studio (32 Tools)</button>
     <button class="tab-btn" data-tab="ops">5. CF Ops &amp; AI Traffic Radar</button>
     <button class="tab-btn" data-tab="plexi">6. Plexi E2EE Auditor</button>
     <button class="tab-btn" data-tab="b2b">7. B2B 3-Box Guardrail</button>
@@ -143,7 +143,7 @@ export function renderDashboardHtml(): string {
     <section class="tab-panel active" id="tab-overview">
       <div class="grid" style="margin-bottom:16px">
         <div class="card"><div class="muted">Curated Source Projects</div><div class="kpi" id="kpiProjects">27</div><div class="muted">Sorted by GitHub Stars (421★ → 3★)</div></div>
-        <div class="card"><div class="muted">MCP JSON-RPC Tools</div><div class="kpi">30</div><div class="muted">8 Modules + Read-Only Lock</div></div>
+        <div class="card"><div class="muted">MCP JSON-RPC Tools</div><div class="kpi">32</div><div class="muted">8 Modules + Read-Only Lock</div></div>
         <div class="card"><div class="muted">CRM Leads &amp; Threads</div><div class="kpi" id="kpiLeads">-</div><div class="muted">24h Meta Window + CTWA Attribution</div></div>
         <div class="card"><div class="muted">AI Usage Cost (Micro-USD)</div><div class="kpi" id="kpiSpend">$0.00</div><div class="muted">$0 while idle · Failover Router</div></div>
       </div>
@@ -234,7 +234,7 @@ export function renderDashboardHtml(): string {
         </div>
         <div class="card">
           <h3>MCP JSON-RPC Response</h3>
-          <pre id="mcpOut">Select any of the 30 MCP tools and execute...</pre>
+          <pre id="mcpOut">Select any of the 32 MCP tools and execute...</pre>
         </div>
       </div>
     </section>
@@ -303,7 +303,7 @@ export function renderDashboardHtml(): string {
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-bottom:16px">
         <h3>Guardrail Evaluation Results</h3>
         <div style="overflow-x:auto">
           <table>
@@ -312,6 +312,67 @@ export function renderDashboardHtml(): string {
             </thead>
             <tbody id="b2bResultsBody">
               <tr><td colspan="6" class="muted">Click "Run 3-Box Batch Proof" to verify all cases.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-bottom:16px">
+        <div class="card">
+          <h3>W50 Outreach Draft &amp; Proposal Generator</h3>
+          <p class="muted">Generate Indonesian SAIF 3-Box WhatsApp outreach via <code>POST /api/b2b/outreach-draft</code>.</p>
+          <div style="display:grid;gap:10px">
+            <input id="b2bOutreachBiz" value="TB Indojaya Makmur" placeholder="Nama Bisnis Prospek" />
+            <div class="row">
+              <select id="b2bOutreachVertical" style="flex:1">
+                <option value="toko-bangunan">toko-bangunan</option>
+                <option value="klinik-gigi">klinik-gigi</option>
+                <option value="distributor-grosir">distributor-grosir</option>
+              </select>
+              <input id="b2bOutreachChats" type="number" value="120" min="1" placeholder="Chat/hari" style="width:110px" />
+              <input id="b2bOutreachAdmins" type="number" value="3" min="1" placeholder="Admin" style="width:90px" />
+            </div>
+            <input id="b2bOutreachPain" placeholder="Pain point spesifik prospek (opsional)" />
+            <button class="action wa" id="b2bOutreachBtn" onclick="runB2bOutreachDraft()">Generate WhatsApp Outreach</button>
+            <pre id="b2bOutreachOut">Click above to draft tailored SAIF 3-Box outreach...</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <h3 style="margin:0">W50 5x External Feedback Tracker</h3>
+            <span class="pill warn" id="b2bFeedbackQuota">0 / 5 Logged</span>
+          </div>
+          <p class="muted">Track prospect objections &amp; negative feedback via <code>GET / POST /api/b2b/feedback</code>.</p>
+          <div style="display:grid;gap:8px">
+            <div class="row">
+              <input id="fbProspect" placeholder="Prospect Name" style="flex:1" />
+              <input id="fbVertical" placeholder="Vertical" value="toko-bangunan" style="width:140px" />
+            </div>
+            <div class="row">
+              <input id="fbChannel" placeholder="Channel (WhatsApp/Call)" value="WhatsApp" style="flex:1" />
+              <input id="fbCategory" placeholder="Objection Category" value="pricing" style="flex:1" />
+            </div>
+            <textarea id="fbRaw" rows="2" placeholder="Raw external feedback / objection..."></textarea>
+            <div class="row">
+              <input id="fbAction" placeholder="Action Taken" style="flex:1" />
+              <input id="fbFollowUp" placeholder="Follow-up (YYYY-MM-DD)" value="2026-12-12" style="width:160px" />
+            </div>
+            <button class="action" id="b2bFeedbackBtn" onclick="submitB2bFeedback()">Log External Feedback</button>
+            <pre id="b2bFeedbackStatus">Ready to log W50 feedback (quota 5).</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Logged External Feedback Entries</h3>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr><th>Prospect</th><th>Vertical</th><th>Category</th><th>Feedback</th><th>Action &amp; Follow-up</th></tr>
+            </thead>
+            <tbody id="b2bFeedbackTable">
+              <tr><td colspan="5" class="muted">No external feedback logged yet (0 / 5).</td></tr>
             </tbody>
           </table>
         </div>
@@ -419,6 +480,54 @@ export function renderDashboardHtml(): string {
           renderB2bCatalogPreview();
         }
       }
+
+      const fbRes = await fetch('/api/b2b/feedback').then(r => r.json());
+      renderB2bFeedback(fbRes);
+    }
+
+    function renderB2bFeedback(data) {
+      const logged = Number(data.loggedCount ?? 0);
+      const target = Number(data.targetCount ?? 5);
+      const badge = document.getElementById('b2bFeedbackQuota');
+      badge.textContent = logged + ' / ' + target + (data.quotaMet ? ' · QUOTA MET' : ' Logged');
+      badge.className = 'pill ' + (data.quotaMet ? 'ok' : 'warn');
+      const entries = data.entries || [];
+      document.getElementById('b2bFeedbackTable').innerHTML = entries.length
+        ? entries.map(e => '<tr><td><strong>' + escHtml(e.prospectName) + '</strong><div class="muted">' + escHtml(e.channel) + '</div></td><td>' + escHtml(e.vertical) + '</td><td><span class="pill warn">' + escHtml(e.objectionCategory) + '</span></td><td>' + escHtml(e.rawFeedback) + '</td><td>' + escHtml(e.actionTaken) + '<div class="muted">Follow-up: ' + escHtml(e.nextFollowUpDate) + '</div></td></tr>').join('')
+        : '<tr><td colspan="5" class="muted">No external feedback logged yet (0 / 5).</td></tr>';
+    }
+
+    async function runB2bOutreachDraft() {
+      const res = await fetch('/api/b2b/outreach-draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessName: document.getElementById('b2bOutreachBiz').value,
+          vertical: document.getElementById('b2bOutreachVertical').value,
+          dailyWaChats: Number(document.getElementById('b2bOutreachChats').value || 90),
+          adminCount: Number(document.getElementById('b2bOutreachAdmins').value || 2),
+          painPoint: document.getElementById('b2bOutreachPain').value
+        })
+      }).then(r => r.json());
+      document.getElementById('b2bOutreachOut').textContent = res.whatsappCopy || JSON.stringify(res, null, 2);
+    }
+
+    async function submitB2bFeedback() {
+      const res = await fetch('/api/b2b/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prospectName: document.getElementById('fbProspect').value,
+          vertical: document.getElementById('fbVertical').value,
+          channel: document.getElementById('fbChannel').value,
+          objectionCategory: document.getElementById('fbCategory').value,
+          rawFeedback: document.getElementById('fbRaw').value,
+          actionTaken: document.getElementById('fbAction').value,
+          nextFollowUpDate: document.getElementById('fbFollowUp').value
+        })
+      }).then(r => r.json());
+      document.getElementById('b2bFeedbackStatus').textContent = JSON.stringify(res.summary || res, null, 2);
+      if (res.summary) renderB2bFeedback(res.summary);
     }
 
     function renderB2bCatalogPreview() {

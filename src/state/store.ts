@@ -1,6 +1,7 @@
 import type {
   AiTrafficEvent,
   AutomationRule,
+  B2bFeedbackEntry,
   CatalogItem,
   ChatMessage,
   CompanionDevice,
@@ -39,6 +40,7 @@ export class WaflareStore {
   factCorpus: FactCorpusEntry[];
   processedMessageIds: Set<string>;
   glassesQueue: Array<{ id: string; summary: string; timestamp: number }>;
+  externalFeedbackLogs: B2bFeedbackEntry[];
 
   constructor(now: number = Date.now()) {
     this.contacts = new Map();
@@ -56,6 +58,7 @@ export class WaflareStore {
     this.factCorpus = [];
     this.processedMessageIds = new Set();
     this.glassesQueue = [];
+    this.externalFeedbackLogs = [];
     this.seed(now);
   }
 

@@ -32,7 +32,7 @@ test("Worker health, UI HTML endpoints, and all 27 curated GitHub projects are e
   assert.ok(glassesHtml.includes("WAFLARE // GLASSES HUD"));
 });
 
-test("MCP Streamable HTTP server lists all 30 tools and enforces finereli MCP_READ_ONLY lock", async () => {
+test("MCP Streamable HTTP server lists all 32 tools and enforces finereli MCP_READ_ONLY lock", async () => {
   const app = createWaflareApp();
 
   const initRes = await app.fetch(
@@ -54,7 +54,7 @@ test("MCP Streamable HTTP server lists all 30 tools and enforces finereli MCP_RE
     })
   );
   const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
-  assert.equal(listJson.result.tools.length, 30);
+  assert.equal(listJson.result.tools.length, 32);
 
   // Read-only mode blocks wa_send_text while permitting wa_search_messages
   const blockedSend = await app.fetch(

@@ -234,7 +234,7 @@ test("MCP tools b2b_list_guardrail_presets and b2b_evaluate_catalog_guardrail su
   const listJson = (await listRes.json()) as {
     result: { tools: Array<{ name: string; annotations: { readOnlyHint: boolean; module: string } }> };
   };
-  assert.equal(listJson.result.tools.length, 30);
+  assert.equal(listJson.result.tools.length, 32);
 
   const presetTool = listJson.result.tools.find((t) => t.name === "b2b_list_guardrail_presets");
   const evalTool = listJson.result.tools.find((t) => t.name === "b2b_evaluate_catalog_guardrail");
@@ -316,13 +316,13 @@ test("MCP tools b2b_list_guardrail_presets and b2b_evaluate_catalog_guardrail su
   assert.equal(customJson.result.structuredContent.results[0].quotedTotalIdr, 330_000);
 });
 
-test("GET /admin renders 30-tool MCP Studio and Tab 7 B2B 3-Box Guardrail controls", async () => {
+test("GET /admin renders 32-tool MCP Studio and Tab 7 B2B 3-Box Guardrail controls", async () => {
   const app = createWaflareApp();
   const res = await app.fetch(new Request("https://waflare.workers.dev/admin"));
   assert.equal(res.status, 200);
   const html = await res.text();
 
-  assert.ok(html.includes("4. MCP Studio (30 Tools)"));
+  assert.ok(html.includes("4. MCP Studio (32 Tools)"));
   assert.ok(html.includes("7. B2B 3-Box Guardrail"));
   assert.ok(html.includes('id="b2bPresetSelect"'));
   assert.ok(html.includes('id="b2bMessageInput"'));

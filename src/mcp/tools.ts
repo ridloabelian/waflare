@@ -5,9 +5,10 @@ import { auditWhatsAppKeyTransparency } from "../security/plexiAuditor.ts";
 import { transcribeVoiceNote, synthesizeVoiceReply } from "../voice/audioPipeline.ts";
 import { assessSalesLead } from "../skills/salesAgent.ts";
 import { getPresetMetadataSummary, runB2bEvaluationRequest } from "../b2b-guardrail.ts";
+import { draftB2bOutreachProposal, logB2bExternalFeedback } from "../b2b-gtm.ts";
 
 /**
- * 30 structured MCP Tools across 8 operational modules (spirit122 + finereli + felipeadeildo + AMH WT + SAIF 3-Box).
+ * 32 structured MCP Tools across 8 operational modules (spirit122 + finereli + felipeadeildo + AMH WT + SAIF 3-Box & GTM).
  * Mutating tools have readOnly: false so MCP_READ_ONLY=true cleanly blocks them.
  */
 export const MCP_TOOLS: readonly McpToolDefinition[] = [
@@ -207,7 +208,7 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: { type: "object", properties: {} }
   },
 
-  // 8. Flows, Business Profile & B2B 3-Box Guardrail (4)
+  // 8. Flows, Business Profile & B2B 3-Box GTM Guardrail (6)
   {
     name: "wa_get_business_profile",
     module: "flows_profile",
@@ -243,6 +244,50 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
         catalog: { type: "array" },
         businessName: { type: "string" }
       }
+    }
+  },
+  {
+    name: "b2b_draft_outreach_proposal",
+    module: "flows_profile",
+    description: "Draft an Indonesian SAIF 3-Box WhatsApp outreach proposal with tier recommendation and 3-month free-activation bundle.",
+    readOnly: true,
+    inputSchema: {
+      type: "object",
+      properties: {
+        businessName: { type: "string" },
+        vertical: { type: "string" },
+        dailyWaChats: { type: "number" },
+        adminCount: { type: "number" },
+        painPoint: { type: "string" }
+      },
+      required: ["businessName", "vertical"]
+    }
+  },
+  {
+    name: "b2b_log_external_feedback",
+    module: "flows_profile",
+    description: "Record an external negative prospect feedback entry against W50's 5-record quota (blocked when MCP_READ_ONLY=true).",
+    readOnly: false,
+    inputSchema: {
+      type: "object",
+      properties: {
+        prospectName: { type: "string" },
+        vertical: { type: "string" },
+        channel: { type: "string" },
+        objectionCategory: { type: "string" },
+        rawFeedback: { type: "string" },
+        actionTaken: { type: "string" },
+        nextFollowUpDate: { type: "string" }
+      },
+      required: [
+        "prospectName",
+        "vertical",
+        "channel",
+        "objectionCategory",
+        "rawFeedback",
+        "actionTaken",
+        "nextFollowUpDate"
+      ]
     }
   }
 ] as const;
@@ -478,6 +523,32 @@ export async function executeMcpTool(
         catalog: args.catalog,
         businessName: args.businessName
       });
+
+    case "b2b_draft_outreach_proposal":
+      return draftB2bOutreachProposal({
+        businessName: args.businessName,
+        vertical: args.vertical,
+        dailyWaChats: args.dailyWaChats,
+        adminCount: args.adminCount,
+        painPoint: args.painPoint
+      });
+
+    case "b2b_log_external_feedback": {
+      const recorded = logB2bExternalFeedback(store, {
+        prospectName: args.prospectName,
+        vertical: args.vertical,
+        channel: args.channel,
+        objectionCategory: args.objectionCategory,
+        rawFeedback: args.rawFeedback,
+        actionTaken: args.actionTaken,
+        nextFollowUpDate: args.nextFollowUpDate
+      });
+      return {
+        ok: true,
+        entry: recorded.entry,
+        summary: recorded.summary
+      };
+    }
 
     default:
       throw new Error(`Unknown MCP tool '${name}'`);
