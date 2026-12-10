@@ -13,6 +13,15 @@ import { inspectAndAlertAiTraffic } from "./ops/aiTrafficMonitor.ts";
 import { auditWhatsAppKeyTransparency } from "./security/plexiAuditor.ts";
 import { renderDashboardHtml } from "./ui/dashboardHtml.ts";
 import { ConversationSessionDO } from "./durable/sessionDO.ts";
+import {
+  B2B_VERTICAL_PRESETS,
+  evaluateB2bBatch,
+  getB2bPreset,
+  normalizeB2bCatalog,
+  type B2bCatalogItemInput,
+  type B2bDemoCaseInput,
+  type GuardrailAction
+} from "./b2b-guardrail.ts";
 
 export { ConversationSessionDO };
 
@@ -345,6 +354,117 @@ export function createWaflareApp(initialStore?: WaflareStore): WaflareApp {
       if (request.method === "POST" && path === "/api/companion/drain") {
         const body = (await request.json()) as { deviceId: string };
         return Response.json({ ok: true, jobs: companionBridge.drainJobs(body.deviceId) });
+      }
+
+      // 10. SAIF 3-Box Store Anti-Hallucination Guardrail & Prospect Demo Evaluator
+      if (request.method === "GET" && path === "/api/demo/b2b-presets") {
+        return Response.json({
+          ok: true,
+          contract: "saif-3-box-v1",
+          total: B2B_VERTICAL_PRESETS.length,
+          presets: B2B_VERTICAL_PRESETS
+        });
+      }
+
+      if (request.method === "POST" && path === "/api/demo/b2b-eval") {
+        let rawBody: unknown;
+        try {
+          rawBody = await request.json();
+        } catch {
+          return Response.json({ ok: false, error: "Invalid JSON request body" }, { status: 400 });
+        }
+
+        const body = (rawBody && typeof rawBody === "object" ? rawBody : {}) as {
+          preset?: string;
+          businessName?: string;
+          catalog?: B2bCatalogItemInput[];
+          message?: string;
+          messages?: Array<string | { id?: string; sender?: string; text?: string; expectedAction?: GuardrailAction }>;
+        };
+
+        const preset = body.preset ? getB2bPreset(body.preset) : undefined;
+        if (body.preset && !preset && !body.catalog) {
+          return Response.json(
+            {
+              ok: false,
+              error: `Unknown preset '${body.preset}'. Available: ${B2B_VERTICAL_PRESETS.map((p) => p.id).join(", ")}`
+            },
+            { status: 400 }
+          );
+        }
+
+        let catalog = preset?.catalog;
+        if (body.catalog !== undefined) {
+          try {
+            catalog = normalizeB2bCatalog(body.catalog);
+          } catch (err) {
+            return Response.json(
+              { ok: false, error: err instanceof Error ? err.message : "Invalid custom catalog" },
+              { status: 400 }
+            );
+          }
+        }
+
+        const resolvedPreset = preset ?? (!body.catalog ? B2B_VERTICAL_PRESETS[0] : undefined);
+        const finalCatalog = catalog ?? resolvedPreset?.catalog;
+        if (!finalCatalog || finalCatalog.length === 0) {
+          return Response.json({ ok: false, error: "A preset or non-empty custom catalog is required" }, { status: 400 });
+        }
+
+        const businessName =
+          typeof body.businessName === "string" && body.businessName.trim()
+            ? body.businessName.trim()
+            : resolvedPreset?.businessName ?? "Custom B2B Prospect";
+        const presetId = resolvedPreset?.id ?? "custom-prospect";
+
+        let cases: B2bDemoCaseInput[] = [];
+        if (typeof body.message === "string") {
+          if (!body.message.trim()) {
+            return Response.json({ ok: false, error: "'message' must be a non-empty string" }, { status: 400 });
+          }
+          cases = [{ id: "single-1", text: body.message }];
+        } else if (Array.isArray(body.messages)) {
+          if (body.messages.length === 0) {
+            return Response.json({ ok: false, error: "'messages' must be a non-empty array" }, { status: 400 });
+          }
+          for (const [idx, item] of body.messages.entries()) {
+            if (typeof item === "string") {
+              if (!item.trim()) {
+                return Response.json({ ok: false, error: `messages[${idx}] must be non-empty` }, { status: 400 });
+              }
+              cases.push({ id: `msg-${idx + 1}`, text: item });
+            } else if (item && typeof item === "object" && typeof item.text === "string" && item.text.trim()) {
+              cases.push({
+                id: item.id ?? `msg-${idx + 1}`,
+                sender: item.sender,
+                text: item.text,
+                expectedAction: item.expectedAction
+              });
+            } else {
+              return Response.json({ ok: false, error: `messages[${idx}] requires non-empty 'text'` }, { status: 400 });
+            }
+          }
+        } else if (resolvedPreset && !body.catalog) {
+          // 1-click live proof over the preset's representative test cases
+          cases = resolvedPreset.sampleCases.map((sc) => ({ ...sc }));
+        } else {
+          return Response.json(
+            { ok: false, error: "Provide 'message' or 'messages' when evaluating a custom catalog" },
+            { status: 400 }
+          );
+        }
+
+        const batch = evaluateB2bBatch({
+          presetId,
+          businessName,
+          catalog: finalCatalog,
+          cases
+        });
+
+        return Response.json({
+          ...batch,
+          ...(cases.length === 1 ? { evaluation: batch.results[0] } : {})
+        });
       }
 
       return Response.json({ ok: false, error: `Route not found: ${request.method} ${path}` }, { status: 404 });
