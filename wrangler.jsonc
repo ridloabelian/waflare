@@ -4,11 +4,12 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
   "observability": {
     "enabled": true
   },
   "vars": {
-    "MCP_READ_ONLY": "false",
+    "MCP_READ_ONLY": "true",
     "ALERT_ON": "referrals",
     "DEFAULT_TIMEZONE": "Asia/Jakarta",
     "USER_BUDGET_MICRO_USD": "5000000",
