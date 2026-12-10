@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { createWaflareApp } from "../src/index.ts";
 import {
@@ -315,10 +318,16 @@ test("buildW50OutreachPack produces all 5 honest Indonesian verticals with exact
   assert.equal(demoByVertical["toko-bangunan"], "https://saif.co.id/demo/toko-bangunan");
   assert.equal(demoByVertical["klinik-gigi"], "https://saif.co.id/demo/klinik-gigi");
   assert.equal(demoByVertical["distributor-grosir"], "https://saif.co.id/demo/distributor-grosir");
-  assert.equal(demoByVertical["ritel-cabang"], "https://saif.co.id/demo");
-  assert.equal(demoByVertical["fnb"], "https://saif.co.id/demo");
+  assert.equal(demoByVertical["ritel-cabang"], "https://saif.co.id/demo/ritel-cabang");
+  assert.equal(demoByVertical["fnb"], "https://saif.co.id/demo/fnb");
 
   for (const item of pack.verticals) {
+    const proposal = draftB2bOutreachProposal({
+      businessName: `Test ${item.vertical}`,
+      vertical: item.vertical
+    });
+    assert.equal(proposal.demoUrls.verticalDemo, `https://saif.co.id/demo/${item.vertical}`);
+    assert.ok(proposal.whatsappCopy.includes(`https://saif.co.id/demo/${item.vertical}`));
     assert.equal(item.roiCalculatorUrl, "https://saif.co.id/kalkulator-roi");
     assert.ok(item.monthlyPriceIdr >= 3_500_000);
     assert.equal(item.threeMonthFreeActivation.freeActivation, true);
@@ -327,7 +336,15 @@ test("buildW50OutreachPack produces all 5 honest Indonesian verticals with exact
     assert.ok(item.waMeUrl.startsWith("https://wa.me/?text="));
     assert.ok(item.objectionPreempt.length > 20);
     assert.ok(item.feedbackCurlTemplate.includes("/api/b2b/feedback"));
+    if (item.vertical === "ritel-cabang" || item.vertical === "fnb") {
+      assert.ok(item.feedbackCurlTemplate.includes(`/demo/${item.vertical}`));
+      assert.ok(item.feedbackCurlTemplate.includes("/kalkulator-roi"));
+    }
   }
+
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const wranglerJsonc = readFileSync(resolve(root, "wrangler.jsonc"), "utf8");
+  assert.match(wranglerJsonc, /"MCP_READ_ONLY"\s*:\s*"true"/);
 });
 
 test("GET /api/b2b/w50-outreach-pack exposes all 5 verticals over Worker fetch()", async () => {

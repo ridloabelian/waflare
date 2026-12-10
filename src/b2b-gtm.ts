@@ -116,13 +116,13 @@ const VERTICAL_META: Record<string, { canonical: string; label: string; defaultP
     canonical: "ritel-cabang",
     label: "Ritel Multi-Cabang",
     defaultPain: "cabang kewalahan sinkron stok & harga promo sehingga butuh pemisahan tegas AI intake vs keputusan admin",
-    demoSlug: ""
+    demoSlug: "ritel-cabang"
   },
   fnb: {
     canonical: "fnb",
     label: "F&B & Katering B2B",
     defaultPain: "pesanan partai besar sering campur request khusus dan butuh tiket produksi tepat waktu",
-    demoSlug: ""
+    demoSlug: "fnb"
   }
 };
 
@@ -222,7 +222,7 @@ export function draftB2bOutreachProposal(input: B2bOutreachProposalInput): B2bOu
     "",
     `Coba bukti live guardrail katalog & hitung ROI ${businessName} di sini:`,
     `• Kalkulator ROI: ${SAIF_DEMO_URLS.roiCalculator}`,
-    `• Demo Interaktif 3-Box: ${SAIF_DEMO_URLS.liveDemo}`,
+    `• Demo Interaktif 3-Box: ${verticalDemo}`,
     "",
     `Jika cocok, balas *"DEMO ${businessName.toUpperCase()}"* agar kami siapkan simulasi katalog SKU resmi ${businessName} dalam 15 menit.`
   ].join("\n");
@@ -407,7 +407,7 @@ const W50_VERTICAL_PRESETS: ReadonlyArray<{
       "Tidak memakai trik spam broadcast: menggunakan official queue/anti-ban throttling dan tetap terpisah bersih bila butuh integrasi ERP/Odoo sebagai add-on terpisah.",
     sampleFeedbackCategory: "ban_risk",
     sampleObjectionText: "Takut nomor WhatsApp utama cabang kena blokir saat traffic tinggi",
-    sampleAction: "Tunjukkan anti-ban token bucket & Official API mode + /kalkulator-roi"
+    sampleAction: "Uji anti-ban Official API mode di /demo/ritel-cabang + hitung ROI di /kalkulator-roi"
   },
   {
     vertical: "fnb",
@@ -420,7 +420,7 @@ const W50_VERTICAL_PRESETS: ReadonlyArray<{
       "Bot hanya menghitung subtotal dari menu & satuan katalog terverifikasi; permintaan menu custom atau alergi langsung diserahkan ke admin.",
     sampleFeedbackCategory: "pricing",
     sampleObjectionText: "Perlu hitung balik modal biaya admin lembur vs retainer bulanan",
-    sampleAction: "Kirim simulasi penghematan via /kalkulator-roi"
+    sampleAction: "Coba simulasi order katering di /demo/fnb & hitung ROI di /kalkulator-roi"
   }
 ];
 
