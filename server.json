@@ -1,0 +1,13 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ridloabelian/waflare",
+  "title": "Waflare",
+  "description": "Cloudflare Workers & WhatsApp OS with 32-tool MCP server, 24h CRM, SQL/RAG, voice & Plexi audit.",
+  "websiteUrl": "https://ridlo.id/waflare",
+  "repository": {
+    "url": "https://github.com/ridloabelian/waflare",
+    "source": "github",
+    "id": "1464397309"
+  },
+  "version": "1.0.0"
+}
