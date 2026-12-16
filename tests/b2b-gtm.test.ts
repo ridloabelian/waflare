@@ -58,6 +58,17 @@ test("draftB2bOutreachProposal recommends SAIF 3-Box tiers, 3-month free-activat
   assert.equal(growth.threeMonthBundle.upfrontTotalIdr, 15_000_000);
   assert.ok(growth.whatsappCopy.includes("order grosir cabang sering salah hitung margin"));
 
+  const scale = draftB2bOutreachProposal({
+    businessName: "PT Karya Baja Multi-Cabang",
+    vertical: "distributor-grosir",
+    dailyWaChats: 550,
+    adminCount: 12
+  });
+  assert.equal(scale.recommendedTier, "SAIF Scale");
+  assert.equal(scale.threeMonthBundle.monthlyPriceIdr, 12_500_000);
+  assert.equal(scale.threeMonthBundle.upfrontTotalIdr, 37_500_000);
+  assert.equal(scale.threeMonthBundle.activationFeeWaivedIdr, 5_000_000);
+
   assert.throws(
     () => draftB2bOutreachProposal({ businessName: "", vertical: "toko-bangunan" }),
     B2bGtmValidationError

@@ -153,6 +153,15 @@ const TIER_SPECS: Record<B2bOutreachTierName, B2bOutreachTierSpec> = {
     threeMonthUpfrontIdr: 15_000_000,
     freeActivationSavingsIdr: 2_500_000,
     bundleSummary: "Paket SAIF Growth Rp 5 jt/bln — bayar 3 bulan di muka (Rp 15.000.000) GRATIS biaya aktivasi Rp 2.500.000"
+  },
+  "SAIF Scale": {
+    name: "SAIF Scale",
+    monthlyPriceIdr: 12_500_000,
+    monthlyLabel: "Rp 10-15 jt/bln (anchor Rp 12,5 jt/bln)",
+    activationFeeStandardIdr: 5_000_000,
+    threeMonthUpfrontIdr: 37_500_000,
+    freeActivationSavingsIdr: 5_000_000,
+    bundleSummary: "Paket SAIF Scale Rp 12,5 jt/bln (rentang Rp 10-15 jt/bln) — bayar 3 bulan di muka (Rp 37.500.000) GRATIS biaya aktivasi Rp 5.000.000"
   }
 };
 
@@ -175,6 +184,9 @@ function parsePositiveInt(value: unknown, fallback: number, fieldName: string): 
 }
 
 function selectSaifTier(dailyWaChats: number, adminCount: number): B2bOutreachTierName {
+  if (dailyWaChats >= 500 || adminCount >= 10) {
+    return "SAIF Scale";
+  }
   if (dailyWaChats >= 200 || adminCount >= 5) {
     return "SAIF Growth";
   }

@@ -338,7 +338,7 @@ export interface CuratedProject {
   capabilitiesMerged: string[];
 }
 
-export type B2bOutreachTierName = "Ringan" | "Sedang" | "SAIF Growth";
+export type B2bOutreachTierName = "Ringan" | "Sedang" | "SAIF Growth" | "SAIF Scale";
 
 export interface B2bFeedbackEntry {
   id: string;
