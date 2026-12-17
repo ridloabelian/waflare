@@ -7,6 +7,8 @@
 [![Architecture Hub](https://img.shields.io/badge/Live_Hub-ridlo.id%2Fwaflare-10b981.svg)](https://ridlo.id/waflare)
 [![ridloabelian/waflare MCP server](https://glama.ai/mcp/servers/ridloabelian/waflare/badges/score.svg)](https://glama.ai/mcp/servers/ridloabelian/waflare)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-ridloabelian-waflare-5e56590f/badge.svg)](https://www.tensorblock.co/mcp/servers/github-ridloabelian-waflare-5e56590f)
+
 > **27 open-source Cloudflare & WhatsApp repositories curated, de-duplicated, and synthesized into one clean-room, MIT-licensed, zero-dependency Cloudflare Worker + Durable Object + D1 + MCP + Web Command Center.**
 >
 > **Interactive Architecture Hub & 32-Tool MCP Studio:** [https://ridlo.id/waflare](https://ridlo.id/waflare) · **AI / LLM Raw Spec:** [https://ridlo.id/waflare.md](https://ridlo.id/waflare.md)
